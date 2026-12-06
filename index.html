@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopi Order Chit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, brisk kopitiam counter — quick to tap, easy to read out to the uncle.
+   IDEA: the drinks stall's painted menu board on the left, the waiter's order chit on the right.
+   PICTURE: the menu board itself — big tappable drink tiles on tile-green, with the live "lingo" name.
+   COLOUR and TYPE: kopi brown + tile green + signboard red on marble white; Barlow Condensed signage, Barlow body.
+   LAYOUT: board + customiser left, chit (tally, by person, total) right; stacks on phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#17110c);--card:light-dark(#fff,#221a13);--ink:light-dark(#2a1a10,#f3e9de);--mute:light-dark(#7a6656,#b8a493);--line:light-dark(#e4dbd0,#3a2d22);--green:light-dark(#1f6b47,#2f8a5f);--red:#d4261d;--kopi:#4a2c1a;--cream:#f3e4c8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.sign{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;letter-spacing:.01em;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.price{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--kopi);color:var(--cream);padding:18px max(5vw,16px) 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;border-bottom:6px solid var(--red)}
+header h1{font-size:clamp(32px,6vw,46px)}
+header h1 span{color:#ffb84d}
+header p{margin:0;font-size:15px;opacity:.85}
+#status{font-size:14px;padding:4px 10px;border-radius:99px;background:#ffffff1f}
+</style>
+<header>
+  <div><h1>Kopi <span>Order Chit</span></h1><p>Tap a drink, set it the way you like, add your name. The chit collates everyone's orders.</p></div>
+  <div id="status">Connecting…</div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,32px);align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--green);color:#fff;border-radius:18px;padding:16px;box-shadow:0 10px 0 -4px #0002}
+.board h2{font-size:26px;color:#fff;margin:2px 4px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.board h2 small{font:500 13px Barlow,sans-serif;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.drink{background:#fff;color:#2a1a10;border:0;text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-height:74px;transition:transform .12s}
+.drink:hover{transform:translateY(-2px)}
+.drink b{font:700 20px/1.05 "Barlow Condensed",sans-serif;color:var(--red)}
+.drink i{font-style:normal;font-size:13px;color:#7a6656}
+.drink[aria-pressed=true]{background:var(--cream);box-shadow:inset 0 0 0 3px var(--red)}
+</style>
+<main>
+<section>
+  <div class="board">
+    <h2>Drinks stall</h2>
+    <div class="grid" id="menu"></div>
+  </div>
+
+<style>
+.custom{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.lingo{font:700 clamp(28px,5vw,40px)/1.05 "Barlow Condensed",sans-serif;color:var(--red);margin:0 0 2px}
+.lingo-sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.opt{margin:0 0 12px;border:0;padding:0}
+.opt legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mute)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills button{border:1px solid var(--line);background:transparent;padding:6px 12px;font-size:15px;line-height:1.15;text-align:left}
+.pills button small{display:block;font-size:13px;color:var(--mute)}
+.pills button[aria-pressed=true]{background:var(--kopi);color:var(--cream);border-color:var(--kopi)}
+.pills button[aria-pressed=true] small{color:#e8d6bb}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:6px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 180px}
+.field label{font-weight:600;font-size:14px;color:var(--mute)}
+input[type=text],input[type=number]{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.qty button{border:0;background:transparent;width:44px;border-radius:0;font-size:20px}
+.qty span{width:32px;text-align:center;font-weight:600}
+.add{background:var(--red);color:#fff;border:0;padding:0 22px;font-weight:600;font-size:17px;flex:1 1 160px}
+.add:disabled{opacity:.5;cursor:not-allowed}
+.empty-pick{color:var(--mute);margin:0}
+</style>
+  <div class="custom" id="custom" aria-live="polite"></div>
+</section>
+
+<style>
+.chit{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 18px 16px;position:sticky;top:16px;box-shadow:0 14px 30px -18px #0006;background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px)}
+@media(max-width:860px){.chit{position:static}}
+.chit h2{font-size:30px;color:var(--kopi)}
+:root[data-theme=dark] .chit h2{color:var(--cream)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chit h2{color:var(--cream)}}
+.meta{color:var(--mute);font-size:14px;margin:2px 0 12px}
+.titlebar{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.titlebar h2{overflow-wrap:anywhere}
+.edit{border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600;padding:0 12px;flex:none}
+.rename{display:none;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.rename.on{display:flex}
+.rename input{flex:1 1 180px}
+.rename button{border:1px solid var(--line);background:var(--bg);font-weight:600;padding:0 14px}
+.rename .primary{background:var(--kopi);color:var(--cream);border-color:var(--kopi)}
+.stamp{font-size:14px;color:var(--mute);margin:0}
+.stamp b{color:var(--ink);font-weight:600}
+.person time{color:var(--mute);font-size:13px;white-space:nowrap;margin-left:4px}
+.tally{list-style:none;margin:0;padding:0}
+.tally li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:6px 0;align-items:baseline}
+.tally .n{font:700 24px/1 "Barlow Condensed",sans-serif;color:var(--red);min-width:2.2ch}
+.tally .d{font:700 20px/1.15 "Barlow Condensed",sans-serif}
+.tally .who{grid-column:2/4;font-size:14px;color:var(--mute);margin-top:-2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions button{flex:1 1 130px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.actions .primary{background:var(--kopi);color:var(--cream);border-color:var(--kopi)}
+.people{margin-top:18px}
+.people h3{font-size:20px;margin-bottom:4px}
+.person{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px}
+.person b{font-weight:600}
+.person .x{border:0;background:transparent;color:var(--mute);min-height:36px;min-width:36px;font-size:18px}
+.person .x:hover{color:var(--red)}
+.none{color:var(--mute);padding:12px 0}
+.confirm{display:none;background:#d4261d14;border:1px solid var(--red);border-radius:10px;padding:10px;margin-top:10px;font-size:15px}
+.confirm.on{display:block}
+.confirm .actions{margin-top:8px}
+.toast{min-height:22px;font-size:14px;color:var(--green);margin-top:6px}
+</style>
+<aside class="chit" aria-label="Collated orders">
+  <div class="titlebar"><h2 id="title">The chit</h2><button class="edit" id="rename" hidden>Rename</button></div>
+  <form class="rename" id="renameForm"><input type="text" id="titleIn" maxlength="60" aria-label="Order name" placeholder="e.g. Friday team kopi run"><button class="primary" type="submit">Save</button><button type="button" id="cancelRename">Cancel</button></form>
+  <p class="stamp" id="stamp"></p>
+  <p class="meta" id="meta">No orders yet</p>
+  <ul class="tally" id="tally"></ul>
+  <div class="actions">
+    <button class="primary" id="copy">Copy for WhatsApp</button>
+    <button id="clear">Clear chit</button>
+  </div>
+  <div class="confirm" id="confirm"><b>Clear every order?</b> This removes them for everyone using this page.
+    <div class="actions"><button class="primary" id="yes">Yes, clear</button><button id="no">Keep</button></div></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="people"><h3>By person</h3><div id="people"></div></div>
+</aside>
+</main>
+
+<style>
+.foot{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+@media(max-width:760px){.foot{grid-template-columns:minmax(0,1fr)}}
+.foot details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+.foot summary{font:700 22px "Barlow Condensed",sans-serif;cursor:pointer;min-height:44px;display:flex;align-items:center}
+dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 12px;margin:4px 0 14px;font-size:15px}
+dt{font-weight:600;color:var(--red)}dd{margin:0}
+</style>
+<section class="foot">
+  <details open>
+    <summary>Kopitiam lingo</summary>
+    <dl>
+      <dt>Kopi / Teh</dt><dd>Coffee / tea with condensed milk and sugar</dd>
+      <dt>O</dt><dd>Black, no milk (sugar still added)</dd>
+      <dt>C</dt><dd>With evaporated milk and sugar</dd>
+      <dt>Kosong</dt><dd>No sugar</dd>
+      <dt>Siew dai</dt><dd>Less sweet</dd>
+      <dt>Ga dai</dt><dd>Extra sweet</dd>
+      <dt>Gao / Po</dt><dd>Stronger / weaker brew</dd>
+      <dt>Peng</dt><dd>Iced</dd>
+      <dt>Tah pau</dt><dd>Takeaway</dd>
+      <dt>Yuan Yang</dt><dd>Half coffee, half tea</dd>
+    </dl>
+  </details>
+</section>
+
+<script>
+{
+const MENU=[
+ {id:'kopi',n:'Kopi',d:'Coffee',k:'brew'},
+ {id:'teh',n:'Teh',d:'Tea',k:'brew'},
+ {id:'yy',n:'Yuan Yang',d:'Coffee + tea',k:'brew'},
+ {id:'halia',n:'Teh Halia',d:'Ginger tea',k:'brew'},
+ {id:'milo',n:'Milo',d:'Malted chocolate',k:'sweet'},
+ {id:'horlicks',n:'Horlicks',d:'Malted milk',k:'sweet'},
+ {id:'bandung',n:'Bandung',d:'Rose syrup milk',k:'sweet'},
+ {id:'barley',n:'Barley',d:'Barley water',k:'sweet'},
+ {id:'soya',n:'Soya Bean',d:'Soy milk',k:'sweet'},
+ {id:'lime',n:'Lime Juice',d:'Always iced',k:'iced'},
+ {id:'ilt',n:'Ice Lemon Tea',d:'Always iced',k:'iced'},
+ {id:'mj',n:'Michael Jackson',d:'Soya + grass jelly',k:'iced'},
+ {id:'chinchow',n:'Chin Chow',d:'Grass jelly drink',k:'iced'},
+ {id:'dino',n:'Milo Dinosaur',d:'Iced Milo, extra powder',k:'iced'}
+];
+const OPTS={
+ milk:{label:'Milk',only:'brew',v:[['','Normal','condensed'],['O','O','no milk'],['C','C','evaporated']]},
+ str:{label:'Strength',only:'brew',v:[['','Normal',''],['Gao','Gao','strong'],['Po','Po','weak']]},
+ sugar:{label:'Sugar',v:[['','Normal',''],['Siew Dai','Siew dai','less'],['Kosong','Kosong','none'],['Ga Dai','Ga dai','more']]},
+ temp:{label:'Hot or iced',notIced:true,v:[['','Hot',''],['Peng','Peng','iced']]},
+ pack:{label:'Here or takeaway',v:[['','Dine in',''],['Tah Pau','Tah pau','takeaway']]}
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let orders=[];
+try{orders=JSON.parse(ls.get('kopi-orders')||'[]')}catch(e){orders=[]}
+let db=null,shared=false,canName=true;
+let chitTitle=ls.get('kopi-title')||'';
+const fmtFull=ts=>new Date(ts).toLocaleString('en-SG',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+const fmtTime=ts=>new Date(ts).toLocaleTimeString('en-SG',{hour:'numeric',minute:'2-digit'});
+const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+const fmtWhen=ts=>sameDay(ts,Date.now())?fmtTime(ts):new Date(ts).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+function renderTitle(){
+  $('#title').textContent=chitTitle||'The chit';
+  $('#rename').hidden=!canName;
+  document.title=(chitTitle?chitTitle+' · ':'')+'Kopi Order Chit';
+}
+let pick=null,sel={milk:'',str:'',sugar:'',temp:'',pack:''},qty=1;
+
+function lingo(o){
+  const m=MENU.find(x=>x.id===o.drink);if(!m)return o.drink;
+  const parts=[m.n];
+  if(m.k==='brew'){if(o.milk)parts.push(o.milk);if(o.str)parts.push(o.str)}
+  if(o.sugar)parts.push(o.sugar);
+  if(m.k!=='iced'&&o.temp)parts.push(o.temp);
+  if(o.pack)parts.push(o.pack);
+  return parts.join(' ');
+}
+
+function renderMenu(){
+  $('#menu').innerHTML=MENU.map(m=>`<button class="drink" data-id="${m.id}" aria-pressed="${pick===m.id}"><b>${m.n}</b><i>${m.d}</i></button>`).join('');
+}
+function renderCustom(){
+  const box=$('#custom');
+  if(!pick){box.innerHTML='<p class="lingo">Pick a drink</p><p class="empty-pick">Tap any drink on the board to set milk, sugar, strength and ice.</p>';return}
+  const m=MENU.find(x=>x.id===pick);
+  const o={drink:pick,...sel};
+  const groups=Object.entries(OPTS).filter(([k,g])=>(!g.only||g.only===m.k)&&!(g.notIced&&m.k==='iced'));
+  box.innerHTML=`<p class="lingo">${esc(lingo(o))}</p>
+   <p class="lingo-sub">${esc(m.d)}${m.k==='iced'?' · served iced':''}</p>
+   ${groups.map(([k,g])=>`<fieldset class="opt"><legend>${g.label}</legend><div class="pills">${g.v.map(([val,lab,hint])=>`<button data-k="${k}" data-v="${val}" aria-pressed="${sel[k]===val}">${lab}${hint?`<small>${hint}</small>`:''}</button>`).join('')}</div></fieldset>`).join('')}
+   <div class="row">
+     <div class="field"><label for="who">Your name</label><input type="text" id="who" maxlength="30" autocomplete="name" placeholder="e.g. Ah Boon" value="${esc(ls.get('kopi-name')||'')}"></div>
+     <div class="field" style="flex:0 0 auto"><label>Qty</label><div class="qty"><button data-q="-1" aria-label="One less">−</button><span id="q">${qty}</span><button data-q="1" aria-label="One more">+</button></div></div>
+     <button class="add" id="add">Add to chit</button>
+   </div>`;
+}
+function rowsOf(snap){
+  const a=(snap&&snap.docs)||(Array.isArray(snap)?snap:[]);
+  return a.map(d=>{const v=typeof d.data==='function'?d.data():(d.data||d);return {...v,id:d.id||v.id}});
+}
+function renderChit(){
+  const list=orders.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+  const groups=new Map();let cups=0;
+  for(const o of list){
+    const key=lingo(o),q=Math.max(1,+o.qty||1);
+    const g=groups.get(key)||{n:0,who:[]};g.n+=q;g.who.push(q>1?`${o.who} ×${q}`:o.who);groups.set(key,g);
+    cups+=q;
+  }
+  const people=new Set(list.map(o=>(o.who||'').trim().toLowerCase())).size;
+  const st=$('#stamp');
+  if(list.length){
+    const first=list[0].ts||Date.now(),last=list[list.length-1].ts||first;
+    st.innerHTML='';const a=document.createElement('span');a.textContent='Started ';const b=document.createElement('b');b.textContent=fmtFull(first);st.append(a,b);
+    if(list.length>1){const c=document.createElement('span');c.textContent=' · last order '+(sameDay(first,last)?fmtTime(last):fmtFull(last));st.append(c)}
+  }else st.textContent=fmtFull(Date.now())+' · waiting for the first order';
+  $('#meta').textContent=cups?`${cups} drink${cups>1?'s':''} from ${people} ${people>1?'people':'person'}`:'No orders yet';
+  const sorted=[...groups.entries()].sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0]));
+  $('#tally').innerHTML=sorted.length?sorted.map(([k,g])=>`<li><span class="n">${g.n}×</span><span class="d">${esc(k)}</span><span class="who">${esc(g.who.join(', '))}</span></li>`).join(''):'<li class="none">Orders appear here, grouped so you can read them straight to the stall.</li>';
+  $('#people').innerHTML=list.length?list.map(o=>`<div class="person"><span><b>${esc(o.who)}</b> · ${esc(lingo(o))}${o.qty>1?' ×'+(+o.qty):''}${o.ts?`<time>${esc(fmtWhen(o.ts))}</time>`:''}</span><button class="x" data-del="${esc(o.id)}" aria-label="Remove ${esc(o.who)}'s order">✕</button></div>`).join(''):'<p class="none">Nobody yet.</p>';
+}
+function renderAll(){renderTitle();renderMenu();renderCustom();renderChit()}
+function toast(t){$('#toast').textContent=t;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').textContent='',2600)}
+function saveLocal(){if(!shared)ls.set('kopi-orders',JSON.stringify(orders))}
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.id){pick=t.dataset.id;sel={milk:'',str:'',sugar:'',temp:'',pack:''};qty=1;renderMenu();renderCustom();if(innerWidth<860)$('#custom').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.k!==undefined){sel[t.dataset.k]=t.dataset.v;const w=$('#who')?.value;renderCustom();if(w!==undefined)$('#who').value=w;return}
+  if(t.dataset.q){qty=Math.min(20,Math.max(1,qty+ +t.dataset.q));$('#q').textContent=qty;return}
+  if(t.id==='add'){
+    const who=$('#who').value.trim();
+    if(!who){$('#who').focus();$('#who').placeholder='Add your name first';return}
+    ls.set('kopi-name',who);
+    const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),who,drink:pick,...sel,qty,ts:Date.now()};
+    t.disabled=true;
+    try{
+      if(shared)await db.collection('orders').doc(o.id).set(o);
+      else{orders.push(o);saveLocal();renderChit()}
+      toast(`Added ${lingo(o)} for ${who}`);
+      pick=null;renderMenu();renderCustom();
+    }catch(err){toast('Could not save. Try again.');t.disabled=false}
+    return
+  }
+  if(t.dataset.del){
+    const id=t.dataset.del;
+    try{if(shared)await db.collection('orders').doc(id).delete();else{orders=orders.filter(o=>o.id!==id);saveLocal();renderChit()}}catch(err){toast('Could not remove that order.')}
+    return
+  }
+  if(t.id==='copy'){
+    const g=new Map();
+    for(const o of orders){const k=lingo(o),q=+o.qty||1;g.set(k,(g.get(k)||0)+q)}
+    if(!g.size){toast('Nothing to copy yet.');return}
+    const ts=orders.map(o=>o.ts||0).filter(Boolean);
+    const txt=(chitTitle||'Drinks order')+'\n'+(ts.length?fmtFull(Math.min(...ts))+'\n':'')+'\n'+[...g.entries()].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${n}x ${k}`).join('\n')+`\n\nWho:\n`+orders.map(o=>`${o.who}: ${lingo(o)}${o.qty>1?' x'+o.qty:''}`).join('\n');
+    try{await navigator.clipboard.writeText(txt);toast('Copied. Paste into your group chat.')}catch(err){toast('Copy was blocked by the browser.')}
+    return
+  }
+  if(t.id==='clear'){if(orders.length)$('#confirm').classList.add('on');return}
+  if(t.id==='no'){$('#confirm').classList.remove('on');return}
+  if(t.id==='yes'){
+    $('#confirm').classList.remove('on');
+    if(shared){for(const o of orders.slice()){try{await db.collection('orders').doc(o.id).delete()}catch(err){}}}
+    else{orders=[];saveLocal();renderChit()}
+    toast('Chit cleared.');return
+  }
+  if(t.id==='rename'){$('#titleIn').value=chitTitle;$('#renameForm').classList.add('on');$('#titleIn').focus();return}
+  if(t.id==='cancelRename'){$('#renameForm').classList.remove('on');return}
+});
+$('#renameForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=$('#titleIn').value.trim().slice(0,60);
+  try{
+    if(shared)await db.collection('config').doc('chit').set({title:v,updated:Date.now()});
+    else{ls.set('kopi-title',v)}
+    chitTitle=v;renderTitle();$('#renameForm').classList.remove('on');toast(v?'Order named.':'Name cleared.');
+  }catch(err){toast('Only the chit creator can rename it.')}
+});
+setInterval(()=>{if(!orders.length)renderChit()},60000);
+
+renderAll();
+$('#status').textContent='Saved on this device';
+
+(async()=>{
+  try{
+    const d=await claude.use('db');
+    if(!d)return;
+    db=d;
+    const timer=setTimeout(()=>{if(!shared)$('#status').textContent='Saved on this device'},10000);
+    db.collection('orders').onSnapshot(snap=>{
+      clearTimeout(timer);shared=true;
+      orders=rowsOf(snap);renderChit();
+      $('#status').textContent='Live · shared with everyone on this link';
+    },err=>{clearTimeout(timer);$('#status').textContent='Saved on this device'});
+    db.collection('config').onSnapshot(snap=>{
+      const c=rowsOf(snap).find(r=>r.id==='chit');
+      chitTitle=(c&&typeof c.title==='string')?c.title:'';renderTitle();
+    },()=>{});
+    const u=await claude.use('user');
+    canName=!!(u&&await u.isOwner().catch(()=>false));renderTitle();
+  }catch(err){}
+})();
+}
+</script>
+</body>
+</html>
